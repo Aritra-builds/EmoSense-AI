@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EmoSense AI — Real-Time Emotion Recognition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(15, 23, 42, 0.72);
+      --surface-solid: #0f172a;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --happy: #facc15;
+      --sad: #3b82f6;
+      --angry: #ef4444;
+      --neutral: #94a3b8;
+      --surprise: #f97316;
+      --fear: #a855f7;
+      --disgust: #10b981;
+      --active-color: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      position: relative;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: #09071a;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+      background-size: 26px 26px;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 20px 36px;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: -15%;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.85;
+      will-change: transform;
+    }
+
+    body::before {
+      background:
+        radial-gradient(circle at 22% 28%, rgba(56, 189, 248, 0.42), transparent 34%),
+        radial-gradient(circle at 76% 24%, rgba(168, 85, 247, 0.42), transparent 36%);
+      animation: auroraFloat1 16s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      background:
+        radial-gradient(circle at 30% 78%, rgba(16, 185, 129, 0.28), transparent 36%),
+        radial-gradient(circle at 74% 76%, rgba(236, 72, 153, 0.30), transparent 38%);
+      animation: auroraFloat2 20s ease-in-out infinite alternate;
+    }
+
+    @keyframes auroraFloat1 {
+      0% { transform: translate(0%, 0%) scale(1) rotate(0deg); }
+      50% { transform: translate(6%, 5%) scale(1.08) rotate(8deg); }
+      100% { transform: translate(-5%, 8%) scale(1.02) rotate(-6deg); }
+    }
+
+    @keyframes auroraFloat2 {
+      0% { transform: translate(0%, 0%) scale(1) rotate(0deg); }
+      50% { transform: translate(-7%, -4%) scale(1.1) rotate(-8deg); }
+      100% { transform: translate(5%, -6%) scale(1.04) rotate(6deg); }
+    }
+
+    .container {
+      max-width: 1340px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding: 16px 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(90deg, #f8fafc, #bae6fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .brand-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .tech-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(129, 140, 248, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      color: #c7d2fe;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 8px 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { background: rgba(51, 65, 85, 0.9); border-color: rgba(203, 213, 225, 0.4); }
+    .btn:active { transform: scale(0.97); }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.28);
+    }
+    .btn.primary:hover { filter: brightness(1.08); }
+
+    /* Main Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.48fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      position: relative;
+      background: linear-gradient(160deg, rgba(23, 21, 48, 0.78), rgba(12, 16, 36, 0.78));
+      border: 1px solid rgba(196, 181, 253, 0.18);
+      border-radius: 20px;
+      padding: 20px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 22px 50px rgba(3, 2, 16, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      animation: fadeSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card:hover {
+      border-color: color-mix(in srgb, var(--active-color) 42%, transparent);
+      box-shadow: 0 26px 56px rgba(3, 2, 16, 0.65), 0 0 28px color-mix(in srgb, var(--active-color) 14%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .grid .card:nth-child(2) {
+      animation-delay: 0.12s;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes barShimmer {
+      0% { background-position: -120% 0; }
+      100% { background-position: 220% 0; }
+    }
+
+    .brand-icon {
+      animation: floatSoft 3.6s ease-in-out infinite;
+    }
+
+    .dom-emoji {
+      animation: floatSoft 3.2s ease-in-out infinite;
+      transition: transform 0.25s ease;
+    }
+
+    .kpi-box {
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .kpi-box:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.38);
+      background: rgba(15, 23, 42, 0.62);
+    }
+
+    .bar-fill {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn.primary {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn.primary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
+      transform: translateX(-100%);
+      transition: transform 0.55s ease;
+    }
+
+    .btn.primary:hover::after {
+      transform: translateX(100%);
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 20px;
+      right: 20px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--active-color), rgba(168, 85, 247, 0.65), transparent);
+      pointer-events: none;
+      transition: background 0.3s ease;
+    }
+
+    /* HUD Corner Brackets & LIVE badge */
+    .hud-frame { position: relative; }
+    .hud-corner {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border: 2.5px solid var(--active-color);
+      opacity: 0.78;
+      pointer-events: none;
+      z-index: 3;
+      transition: border-color 0.3s ease;
+    }
+    .hud-tl { top: 10px; left: 10px; border-right: none; border-bottom: none; border-top-left-radius: 8px; }
+    .hud-tr { top: 10px; right: 10px; border-left: none; border-bottom: none; border-top-right-radius: 8px; }
+    .hud-bl { bottom: 10px; left: 10px; border-right: none; border-top: none; border-bottom-left-radius: 8px; }
+    .hud-br { bottom: 10px; right: 10px; border-left: none; border-top: none; border-bottom-right-radius: 8px; }
+
+    .hud-live-badge {
+      position: absolute;
+      top: 14px;
+      left: 40px;
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      pointer-events: none;
+    }
+    .hud-live-badge .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ef4444;
+      animation: pulse 1.6s infinite;
+    }
+
+    /* Confidence Ring Gauge */
+    .ring-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      display: grid;
+      place-items: center;
+    }
+    .ring-svg {
+      width: 72px;
+      height: 72px;
+      transform: rotate(-90deg);
+    }
+    .ring-bg {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.18);
+      stroke-width: 6;
+    }
+    .ring-progress {
+      fill: none;
+      stroke: var(--active-color);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 188.5;
+      stroke-dashoffset: 188.5;
+      transition: stroke-dashoffset 0.25s ease, stroke 0.3s ease;
+    }
+    .ring-text {
+      position: absolute;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Segmented Tabs */
+    .tabs-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(129, 140, 248, 0.22));
+      color: #f8fafc;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .mode-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Video / Preview Frame */
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 460px;
+      background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-strong);
+    }
+
+    .video-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* Upload Section */
+    .upload-zone {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dropzone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.4);
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .file-label {
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 280px;
+    }
+
+    #imageInput { display: none; }
+
+    .upload-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #64748b;
+      font-size: 0.9rem;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .upload-placeholder .ph-icon {
+      font-size: 2.3rem;
+      opacity: 0.7;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 28px;
+      align-items: center;
+    }
+
+    .face-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    /* Right Column */
+    .dominant-card {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 18px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.75));
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    .dominant-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0% 50%, var(--active-color), transparent 58%);
+      opacity: 0.16;
+      pointer-events: none;
+      transition: background 0.3s ease;
+    }
+
+    .dom-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .dom-emoji {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-size: 1.9rem;
+    }
+
+    .dominant-label {
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .dominant-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .dominant-meta {
+      position: relative;
+      z-index: 1;
+      text-align: right;
+    }
+
+    .confidence-badge {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--active-color);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .faces-pill {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+    }
+
+    /* Mini KPI strip */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-box {
+      background: rgba(2, 6, 23, 0.42);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 13px;
+    }
+
+    .kpi-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kpi-val {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--text);
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+      letter-spacing: -0.01em;
+    }
+
+    .section-title span {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Probability Bars */
+    .prob-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 48px;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.84rem;
+    }
+
+    .prob-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    .bar-bg {
+      height: 10px;
+      background: rgba(2, 6, 23, 0.7);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.08);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .prob-pct {
+      text-align: right;
+      color: #e2e8f0;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 195px;
+      background: rgba(2, 6, 23, 0.32);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-label="EmoSense AI Logo">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9V6a2 2 0 0 1 2-2h3"/>
+            <path d="M20 9V6a2 2 0 0 0-2-2h-3"/>
+            <path d="M4 15v3a2 2 0 0 0 2 2h3"/>
+            <path d="M20 15v3a2 2 0 0 1-2 2h-3"/>
+            <circle cx="9" cy="10" r="1" fill="#ffffff" stroke="none"/>
+            <circle cx="15" cy="10" r="1" fill="#ffffff" stroke="none"/>
+            <path d="M8.5 14.5c1.1 1.5 2.3 2 3.5 2s2.4-.5 3.5-2"/>
+          </svg>
+        </div>
+        <div>
+          <h1>EmoSense AI</h1>
+          <div class="brand-sub">
+            <span>Real-time facial expression analytics</span>
+            <span class="tech-badge">YuNet + CNN</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="status-pill"><span class="dot"></span><span id="sessionTimer">00:00</span></span>
+        <button class="btn" id="resetBtn" onclick="resetSession()">↺ Reset Stats</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left Column: Video / Upload -->
+      <div class="card">
+        <div class="tabs-bar">
+          <div class="segmented">
+            <button class="tab-btn active" id="tabLive" onclick="switchTab('live')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+              Live Webcam
+            </button>
+            <button class="tab-btn" id="tabUpload" onclick="switchTab('upload')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Upload Image
+            </button>
+          </div>
+          <span class="mode-hint" id="modeHint">Streaming real-time detections</span>
+        </div>
+
+        <div id="liveSection">
+          <div class="video-wrap hud-frame">
+            <span class="hud-corner hud-tl"></span>
+            <span class="hud-corner hud-tr"></span>
+            <span class="hud-corner hud-bl"></span>
+            <span class="hud-corner hud-br"></span>
+            <span class="hud-live-badge"><span class="live-dot"></span>LIVE</span>
+            <img id="videoFeed" src="{{ url_for('video_feed') }}" alt="Live Emotion Feed" />
+          </div>
+        </div>
+
+        <div class="upload-zone" id="uploadSection">
+          <div class="dropzone" id="dropzone">
+            <div class="file-info">
+              <label for="imageInput" class="btn">Choose File</label>
+              <input type="file" id="imageInput" accept="image/*" />
+              <span class="file-label" id="fileName">No image selected (or drag &amp; drop)</span>
+            </div>
+            <button class="btn primary" onclick="uploadImage()">✨ Analyze Image</button>
+          </div>
+
+          <div class="video-wrap" id="uploadBox" style="cursor:pointer;" onclick="document.getElementById('imageInput').click()">
+            <img id="uploadPreview" alt="Uploaded result" style="display:none;" />
+            <div class="upload-placeholder" id="uploadPlaceholder">
+              <span class="ph-icon">🖼️</span>
+              <span>Click here or drop a photo to analyze</span>
+            </div>
+          </div>
+
+          <div class="chips-wrap" id="uploadResult"></div>
+        </div>
+      </div>
+
+      <!-- Right Column: Analytics -->
+      <div class="card">
+        <div class="dominant-card" id="dominantCard">
+          <div class="dom-left">
+            <div class="dom-emoji" id="domEmoji">😐</div>
+            <div>
+              <div class="dominant-label">Current Emotion</div>
+              <div class="dominant-value" id="currentEmotion">Waiting...</div>
+            </div>
+          </div>
+          <div class="dominant-meta">
+            <div class="ring-wrap">
+              <svg class="ring-svg" viewBox="0 0 72 72">
+                <circle class="ring-bg" cx="36" cy="36" r="30"></circle>
+                <circle class="ring-progress" id="confRing" cx="36" cy="36" r="30"></circle>
+              </svg>
+              <span class="ring-text" id="currentConfidence">0%</span>
+            </div>
+            <div class="faces-pill" id="facesCount">0 faces</div>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-box">
+            <div class="kpi-title">Dominant Mood</div>
+            <div class="kpi-val" id="topMood">—</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">Tracked Frames</div>
+            <div class="kpi-val" id="totalFrames">0</div>
+          </div>
+        </div>
+
+        <div class="section-title">Live Probabilities <span>Confidence %</span></div>
+        <div class="prob-list" id="probList"></div>
+
+        <div class="section-title">Session Distribution <span>Cumulative</span></div>
+        <div class="chart-wrap">
+          <canvas id="distChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const EMOTIONS = ["Angry", "Disgust", "Fear", "Happy", "Neutral", "Sad", "Surprise"];
+    const COLORS = {
+      Angry: "#ef4444",
+      Disgust: "#10b981",
+      Fear: "#a855f7",
+      Happy: "#facc15",
+      Neutral: "#94a3b8",
+      Sad: "#3b82f6",
+      Surprise: "#f97316",
+    };
+    const EMOJIS = {
+      Angry: "😠",
+      Disgust: "🤢",
+      Fear: "😨",
+      Happy: "😄",
+      Neutral: "😐",
+      Sad: "😢",
+      Surprise: "😲",
+    };
+
+    // Build probability bar rows
+    const probList = document.getElementById("probList");
+    EMOTIONS.forEach((em) => {
+      const row = document.createElement("div");
+      row.className = "prob-row";
+      row.innerHTML = `
+        <span class="prob-name"><span>${EMOJIS[em]}</span>${em}</span>
+        <div class="bar-bg">
+          <div class="bar-fill" id="bar-${em}" style="background:${COLORS[em]}; box-shadow: 0 0 10px ${COLORS[em]}55;"></div>
+        </div>
+        <span class="prob-pct" id="val-${em}">0.0%</span>
+      `;
+      probList.appendChild(row);
+    });
+
+    // Chart.js doughnut chart
+    let distChart = null;
+    if (window.Chart) {
+      const ctx = document.getElementById("distChart").getContext("2d");
+      distChart = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: EMOTIONS,
+          datasets: [{
+            data: EMOTIONS.map(() => 0),
+            backgroundColor: EMOTIONS.map((e) => COLORS[e]),
+            borderColor: "#0f172a",
+            borderWidth: 2,
+            hoverOffset: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "66%",
+          plugins: {
+            legend: {
+              position: "right",
+              labels: { color: "#cbd5e1", boxWidth: 11, boxHeight: 11, padding: 10, font: { size: 11, family: "Inter" } },
+            },
+          },
+        },
+      });
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    let activeTab = "live";
+
+    function updatePanel(emotion, confidence, facesCount, probs) {
+      const color = COLORS[emotion] || "#38bdf8";
+      document.documentElement.style.setProperty("--active-color", color);
+
+      const emEl = document.getElementById("currentEmotion");
+      emEl.textContent = emotion;
+      emEl.style.color = COLORS[emotion] || "#f8fafc";
+
+      const confVal = Math.max(0, Math.min(100, Number(confidence || 0)));
+      document.getElementById("domEmoji").textContent = EMOJIS[emotion] || (emotion === "No face" ? "🔍" : "😐");
+      document.getElementById("currentConfidence").textContent = `${confVal.toFixed(0)}%`;
+      const ringEl = document.getElementById("confRing");
+      if (ringEl) {
+        const circumference = 2 * Math.PI * 30;
+        ringEl.style.strokeDashoffset = `${circumference * (1 - confVal / 100)}`;
+      }
+      document.getElementById("facesCount").textContent = `${facesCount} face${facesCount === 1 ? "" : "s"}`;
+
+      EMOTIONS.forEach((em) => {
+        const v = (probs && probs[em]) || 0;
+        document.getElementById(`bar-${em}`).style.width = `${Math.min(100, v)}%`;
+        document.getElementById(`val-${em}`).textContent = `${Number(v).toFixed(1)}%`;
+      });
+    }
+
+    let isPolling = false;
+
+    async function pollStats() {
+      if (activeTab !== "live" || isPolling) return;
+      isPolling = true;
+      try {
+        const res = await fetch("/stats");
+        const data = await res.json();
+
+        document.getElementById("sessionTimer").textContent = formatTime(data.session_seconds || 0);
+        updatePanel(data.current_emotion, data.confidence, data.faces_detected, data.probs);
+
+        const total = data.total_frames_with_face || 0;
+        document.getElementById("totalFrames").textContent = total.toLocaleString();
+
+        if (data.counts && total > 0) {
+          let bestEm = "—";
+          let bestVal = -1;
+          EMOTIONS.forEach((e) => {
+            if ((data.counts[e] || 0) > bestVal) {
+              bestVal = data.counts[e] || 0;
+              bestEm = e;
+            }
+          });
+          document.getElementById("topMood").textContent = `${EMOJIS[bestEm] || ""} ${bestEm}`;
+        } else {
+          document.getElementById("topMood").textContent = "—";
+        }
+
+        if (distChart && data.counts) {
+          distChart.data.datasets[0].data = EMOTIONS.map((e) => data.counts[e] || 0);
+          distChart.update("none");
+        }
+      } catch (e) {
+        // Ignore transient network errors
+      } finally {
+        isPolling = false;
+      }
+    }
+
+    setInterval(pollStats, 200);
+    pollStats();
+
+    async function resetSession() {
+      await fetch("/reset", { method: "POST" });
+      pollStats();
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const isLive = tab === "live";
+      document.getElementById("liveSection").style.display = isLive ? "block" : "none";
+      document.getElementById("uploadSection").style.display = isLive ? "none" : "flex";
+      document.getElementById("tabLive").classList.toggle("active", isLive);
+      document.getElementById("tabUpload").classList.toggle("active", !isLive);
+      document.getElementById("modeHint").textContent = isLive
+        ? "Streaming real-time detections"
+        : "Analyze any photo with YuNet";
+      if (isLive) pollStats();
+    }
+
+    // File picker & drag-and-drop (works on both top bar and preview box)
+    const imageInput = document.getElementById("imageInput");
+    const fileName = document.getElementById("fileName");
+    const dropzone = document.getElementById("dropzone");
+    const uploadBox = document.getElementById("uploadBox");
+
+    function handleFileSelected(file) {
+      if (!file) return;
+      fileName.textContent = file.name;
+      // Show instant preview before analysis
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const preview = document.getElementById("uploadPreview");
+        const placeholder = document.getElementById("uploadPlaceholder");
+        preview.src = ev.target.result;
+        preview.style.display = "block";
+        placeholder.style.display = "none";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    imageInput.addEventListener("change", () => {
+      if (imageInput.files.length) {
+        handleFileSelected(imageInput.files[0]);
+      } else {
+        fileName.textContent = "No image selected (or drag & drop)";
+      }
+    });
+
+    [dropzone, uploadBox].forEach((zone) => {
+      ["dragenter", "dragover"].forEach((ev) => {
+        zone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.add("dragover");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((ev) => {
+        zone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("dragover");
+        });
+      });
+
+      zone.addEventListener("drop", (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files.length) {
+          imageInput.files = e.dataTransfer.files;
+          handleFileSelected(e.dataTransfer.files[0]);
+          uploadImage();
+        }
+      });
+    });
+
+    async function uploadImage() {
+      const resultEl = document.getElementById("uploadResult");
+      const preview = document.getElementById("uploadPreview");
+      const placeholder = document.getElementById("uploadPlaceholder");
+
+      if (!imageInput.files.length) {
+        resultEl.innerHTML = `<span class="face-chip">⚠️ Please choose an image first</span>`;
+        return;
+      }
+
+      resultEl.innerHTML = `<span class="face-chip">⏳ Analyzing image...</span>`;
+      const formData = new FormData();
+      formData.append("image", imageInput.files[0]);
+
+      try {
+        const res = await fetch("/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          resultEl.innerHTML = `<span class="face-chip">❌ ${data.error || "Analysis failed"}</span>`;
+          return;
+        }
+        preview.src = data.image;
+        preview.style.display = "block";
+        placeholder.style.display = "none";
+
+        if (!data.detections.length) {
+          resultEl.innerHTML = `<span class="face-chip">🔍 No face detected in this image</span>`;
+          updatePanel("No face", 0, 0, {});
+          document.getElementById("topMood").textContent = "—";
+          document.getElementById("totalFrames").textContent = "0";
+        } else {
+          const primary = data.detections[0];
+          updatePanel(primary.emotion, primary.confidence, data.detections.length, primary.probs);
+
+          // Update KPI boxes & distribution chart from uploaded image detections
+          const counts = {};
+          EMOTIONS.forEach((e) => (counts[e] = 0));
+          data.detections.forEach((d) => {
+            counts[d.emotion] = (counts[d.emotion] || 0) + 1;
+          });
+          document.getElementById("topMood").textContent = `${EMOJIS[primary.emotion] || ""} ${primary.emotion}`;
+          document.getElementById("totalFrames").textContent = `${data.detections.length} face${data.detections.length === 1 ? "" : "s"}`;
+          if (distChart) {
+            distChart.data.datasets[0].data = EMOTIONS.map((e) => counts[e] || 0);
+            distChart.update();
+          }
+
+          resultEl.innerHTML = data.detections
+            .map(
+              (d, i) =>
+                `<span class="face-chip" style="border-color:${COLORS[d.emotion] || "#94a3b8"}66;">
+                  <span>${EMOJIS[d.emotion] || "🙂"}</span>
+                  Face ${i + 1}: <strong style="color:${COLORS[d.emotion] || "#f8fafc"}">${d.emotion}</strong> (${d.confidence}%)
+                </span>`
+            )
+            .join("");
+        }
+      } catch (err) {
+        resultEl.innerHTML = `<span class="face-chip">❌ Error uploading image</span>`;
+      }
+    }
+  </script>
+</body>
+</html>
